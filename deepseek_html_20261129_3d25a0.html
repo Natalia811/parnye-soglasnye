@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Парный друг — парные согласные</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 32px 28px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  h1 {
+    font-size: 24px;
+    color: #333;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  .progress {
+    text-align: center;
+    font-size: 14px;
+    color: #667eea;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .word {
+    font-size: 52px;
+    font-weight: 700;
+    text-align: center;
+    color: #333;
+    letter-spacing: 2px;
+    margin: 24px 0 8px;
+  }
+  .word .blank {
+    color: #e74c3c;
+    border-bottom: 4px solid #e74c3c;
+    padding: 0 8px;
+  }
+  .hint {
+    text-align: center;
+    font-size: 15px;
+    color: #666;
+    min-height: 24px;
+    margin-bottom: 20px;
+    font-style: italic;
+  }
+  .hint.ok { color: #27ae60; font-weight: 600; }
+  .hint.err { color: #e74c3c; font-weight: 600; }
+  .options {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .opt {
+    width: 80px;
+    height: 80px;
+    font-size: 36px;
+    font-weight: 700;
+    border: 3px solid #667eea;
+    background: #fff;
+    color: #667eea;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .opt:hover:not(:disabled) {
+    background: #667eea;
+    color: #fff;
+    transform: scale(1.05);
+  }
+  .opt:disabled { cursor: default; opacity: 0.7; }
+  .opt.correct { background: #27ae60; border-color: #27ae60; color: #fff; }
+  .opt.wrong { background: #e74c3c; border-color: #e74c3c; color: #fff; }
+  .check {
+    text-align: center;
+    font-size: 15px;
+    color: #888;
+    margin-bottom: 20px;
+    min-height: 20px;
+  }
+  .footer {
+    text-align: center;
+    font-size: 13px;
+    color: #aaa;
+    margin-top: 20px;
+    border-top: 1px solid #eee;
+    padding-top: 16px;
+  }
+  .done {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .done h2 { color: #27ae60; font-size: 26px; margin-bottom: 12px; }
+  .done p { color: #666; font-size: 16px; margin-bottom: 8px; }
+  .done .score { font-size: 20px; font-weight: 700; color: #333; }
+  .restart {
+    margin-top: 20px;
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #667eea;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .restart:hover { background: #5568d3; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎯 Парный друг</h1>
+  <p class="subtitle">Выбери парную согласную в конце слова</p>
+
+  <div id="game">
+    <div class="progress" id="progress">Слово 1 из 10</div>
+    <div class="word" id="word"></div>
+    <div class="hint" id="hint"></div>
+    <div class="options" id="options"></div>
+    <div class="check" id="check"></div>
+  </div>
+
+  <div id="done" class="done" style="display:none;">
+    <h2>🎉 Молодец!</h2>
+    <p>Ты прошёл игру!</p>
+    <p class="score" id="finalScore"></p>
+    <button class="restart" onclick="startGame()">Играть снова</button>
+  </div>
+
+  <div class="footer">Рабочий лист «Парный друг» — те же 10 слов</div>
+</div>
+
+<script>
+const tasks = [
+  { word: "зу_", options: ["б","п"], correct: "б", check: "зубы" },
+  { word: "сугро_", options: ["б","п"], correct: "б", check: "сугробы" },
+  { word: "сне_", options: ["г","к"], correct: "г", check: "снега" },
+  { word: "дру_", options: ["г","к"], correct: "г", check: "друга" },
+  { word: "моро_", options: ["з","с"], correct: "з", check: "морозы" },
+  { word: "гла_", options: ["з","с"], correct: "з", check: "глаза" },
+  { word: "сапо_", options: ["г","к"], correct: "г", check: "сапоги" },
+  { word: "фла_", options: ["г","к"], correct: "г", check: "флаги" },
+  { word: "мё_", options: ["д","т"], correct: "д", check: "мёда" },
+  { word: "кро_", options: ["д","т"], correct: "т", check: "кроты" }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function startGame() {
+  current = 0;
+  score = 0;
+  document.getElementById("game").style.display = "block";
+  document.getElementById("done").style.display = "none";
+  renderTask();
+}
+
+function renderTask() {
+  answered = false;
+  const t = tasks[current];
+  document.getElementById("progress").textContent = `Слово ${current + 1} из ${tasks.length}`;
+  document.getElementById("word").innerHTML = t.word.replace("_", '<span class="blank">_</span>');
+  document.getElementById("hint").textContent = "";
+  document.getElementById("hint").className = "hint";
+  document.getElementById("check").textContent = "";
+  document.getElementById("check").textContent = "Проверка: " + t.check;
+
+  const opts = document.getElementById("options");
+  opts.innerHTML = "";
+  t.options.forEach(letter => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = letter;
+    btn.onclick = () => choose(letter, btn);
+    opts.appendChild(btn);
+  });
+}
+
+function choose(letter, btn) {
+  if (answered) return;
+  answered = true;
+  const t = tasks[current];
+  const allBtns = document.querySelectorAll(".opt");
+  allBtns.forEach(b => b.disabled = true);
+
+  const hintEl = document.getElementById("hint");
+
+  if (letter === t.correct) {
+    btn.classList.add("correct");
+    hintEl.textContent = "✅ Верно! Проверяем: " + t.check;
+    hintEl.className = "hint ok";
+    score++;
+  } else {
+    btn.classList.add("wrong");
+    allBtns.forEach(b => {
+      if (b.textContent === t.correct) b.classList.add("correct");
+    });
+    hintEl.textContent = "❌ Неверно. Правильно: " + t.correct + " (проверяем: " + t.check + ")";
+    hintEl.className = "hint err";
+  }
+
+  setTimeout(() => {
+    current++;
+    if (current < tasks.length) {
+      renderTask();
+    } else {
+      finish();
+    }
+  }, 1800);
+}
+
+function finish() {
+  document.getElementById("game").style.display = "none";
+  document.getElementById("done").style.display = "block";
+  document.getElementById("finalScore").textContent = `Правильных ответов: ${score} из ${tasks.length}`;
+}
+
+startGame();
+</script>
+</body>
+</html>
